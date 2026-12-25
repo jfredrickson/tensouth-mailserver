@@ -8,20 +8,28 @@ Override `mailserver.env` variables in `.env`.
 
 ## Updating
 
-In addition to `docker-compose pull`, also get the tools:
+The image version is pinned in `docker-compose.yml`.
 
-```
-DMS_GITHUB_URL='https://raw.githubusercontent.com/docker-mailserver/docker-mailserver/master'
-wget "${DMS_GITHUB_URL}/mailserver.env"
-wget "${DMS_GITHUB_URL}/setup.sh"
-chmod a+x ./setup.sh
-```
+1. Read the [changelog](https://github.com/docker-mailserver/docker-mailserver/blob/master/CHANGELOG.md) for breaking changes.
+2. Compare the new default `mailserver.env` with ours, and merge changes by hand:
 
-Also fetch and compare the latest `docker-compose.yml`:
+   ```
+   VERSION=x.y.z
+   DMS_GITHUB_URL="https://raw.githubusercontent.com/docker-mailserver/docker-mailserver/v${VERSION}"
+   curl -fsSL "${DMS_GITHUB_URL}/mailserver.env" | diff -u mailserver.env -
+   ```
 
-```
-wget "${DMS_GITHUB_URL}/docker-compose.yml"
-```
+   **Do not overwrite `mailserver.env`.** Since v18 the defaults enable Rspamd and set `ENABLE_OPENDKIM=0`. We still use OpenDKIM, so outgoing mail would silently stop being DKIM-signed.
+3. Compare `compose.yaml` and `setup.sh` from the same URL in the same way.
+4. Back up the `mail_data`, `mail_state` and `mail_config` volumes.
+5. Set the new image version in `docker-compose.yml`, then:
+
+   ```
+   docker compose pull mail
+   docker compose up -d mail
+   ```
+
+6. Check `docker compose logs mail`, log in over IMAP, and confirm that a message sent from each domain passes DKIM.
 
 ## Important notes
 
